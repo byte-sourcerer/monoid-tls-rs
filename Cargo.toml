@@ -1,0 +1,8 @@
+[package]
+name = "monoid-tls-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+enumerable-tls = { git = "https://github.com/byte-sourcerer/enumerable-tls", rev = "510ddee" }
+paste = "1.0.15"
