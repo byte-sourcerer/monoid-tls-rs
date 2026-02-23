@@ -47,7 +47,8 @@ impl<
     T: Default + 'static,
     IdProvider: GlobalProvider<Mutex<FreeIds>>,
     TlsProvider: GlobalProvider<TlsRegistry<T>>,
-> Default for MonoidTls<T, IdProvider, TlsProvider> {
+> Default for MonoidTls<T, IdProvider, TlsProvider>
+{
     fn default() -> Self {
         Self::new()
     }
@@ -57,9 +58,12 @@ impl<
     T: Default + 'static,
     IdProvider: GlobalProvider<Mutex<FreeIds>>,
     TlsProvider: GlobalProvider<TlsRegistry<T>>,
-> MonoidTls<T, IdProvider, TlsProvider> {
+> MonoidTls<T, IdProvider, TlsProvider>
+{
     pub fn new() -> Self {
-        Self { tls: EnumerableTls::default() }
+        Self {
+            tls: EnumerableTls::default(),
+        }
     }
 }
 
@@ -91,12 +95,12 @@ impl<
 macro_rules! declare_monoid_tls {
     ($Type:ty) => {
         $crate::paste::paste! {
-            $crate::declare_enumerable_tls!([<MonoidTlsImpl $Type:upper>], $Type);
+            $crate::declare_enumerable_tls!([<MonoidTlsImpl $Type:camel>], $Type);
 
-            type [<MonoidTls $Type:upper>] = $crate::MonoidTls<
+            type [<MonoidTls $Type:camel>] = $crate::MonoidTls<
                 $Type,
-                [<MonoidTlsImpl $Type:upper FreeIdsProvider>],
-                [<MonoidTlsImpl $Type:upper TlsProvider>],
+                [<MonoidTlsImpl $Type:camel FreeIdsProvider>],
+                [<MonoidTlsImpl $Type:camel TlsProvider>],
             >;
         }
     };
@@ -104,10 +108,22 @@ macro_rules! declare_monoid_tls {
 
 #[cfg(test)]
 mod tests {
-    declare_monoid_tls!(i32);
+    use std::{sync::Mutex, thread};
+    type MuI32 = Mutex<i32>;
+
+    declare_monoid_tls!(MuI32);
 
     #[test]
     fn test() {
-        let _tls = MonoidTlsI32::new();
+        let tls = MonoidTlsMuI32::new();
+        tls.merge(&2);
+        assert_eq!(tls.get(), 2);
+
+        thread::scope(|s| {
+            s.spawn(|| {
+                tls.merge(&3);
+                assert_eq!(tls.get(), 5);
+            });
+        });
     }
 }
